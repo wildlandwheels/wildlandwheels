@@ -110,7 +110,8 @@
       dialogImage.removeAttribute("srcset");
       dialogImage.removeAttribute("sizes");
       if (photo.link) dialogImage.src = photo.link.href;
-      dialogImage.alt = photo.image ? photo.image.alt : "";
+      else dialogImage.removeAttribute("src");
+      dialogImage.alt = photo.link && photo.image ? photo.image.alt : "";
     }
     var shown = visiblePhotos();
     var index = shown.indexOf(photo);
@@ -220,10 +221,29 @@
       movePhoto(event.key === "ArrowLeft" ? -1 : 1);
     });
     dialog.addEventListener("pointerdown", function (event) {
+      if (!event.isPrimary) return;
       pointerDownOutside = event.button === 0 && event.target === dialog && isOutsideDialog(event);
     });
-    dialog.addEventListener("pointercancel", function () {
+    dialog.addEventListener("pointercancel", function (event) {
+      if (!event.isPrimary) return;
       pointerDownOutside = false;
+    });
+    dialog.addEventListener("close", function () {
+      if (dialog.open) return;
+      var wasActive = Boolean(currentPhoto) || document.body.classList.contains("lightbox-open");
+      if (!wasActive) return;
+      pointerDownOutside = false;
+      document.body.classList.remove("lightbox-open");
+      currentPhoto = null;
+      if (!closingWithHistory) {
+        if (window.history.state && window.history.state.galleryModalOwner === historyOwner) {
+          closingWithHistory = true;
+          window.history.back();
+        } else {
+          writeURL("replaceState", null);
+        }
+      }
+      restoreFocus();
     });
     dialog.addEventListener("click", function (event) {
       var startedOutside = pointerDownOutside;
