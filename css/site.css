@@ -530,6 +530,8 @@ figcaption {
   color: var(--bone);
   border: var(--rule);
 }
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 .lightbox::backdrop { background: rgb(23 23 23 / 0.86); }
 .lightbox img { width: 100%; max-height: 65dvh; object-fit: contain; background: #101010; margin-top: 16px; }
 .lightbox h2 { font-size: 22px; padding-right: 44px; margin-top: 0; }

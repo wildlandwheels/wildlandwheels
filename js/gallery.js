@@ -14,11 +14,12 @@
   var previous = document.querySelector(".lightbox-previous");
   var next = document.querySelector(".lightbox-next");
   var close = document.querySelector(".lightbox-close");
-  var canShowDialog = dialog && typeof dialog.showModal === "function";
+  var canShowDialog = Boolean(dialog && typeof dialog.showModal === "function");
   var category = "all";
   var currentPhoto = null;
   var returnFocus = null;
   var closingWithHistory = false;
+  var pointerDownOutside = false;
   // Only entries created by this page instance may be closed with history.back().
   var historyOwner = "gallery-" + Math.random().toString(36).slice(2);
 
@@ -83,13 +84,15 @@
 
   function restoreFocus() {
     var selectedTab = tabs[categories.indexOf(category)];
-    var target = returnFocus && !returnFocus.closest("figure").hidden ? returnFocus : selectedTab;
+    var figure = returnFocus ? returnFocus.closest("figure") : null;
+    var target = returnFocus && figure && !figure.hidden ? returnFocus : selectedTab;
     if (target) target.focus({ preventScroll: true });
     returnFocus = null;
   }
 
   function hideDialog() {
     currentPhoto = null;
+    pointerDownOutside = false;
     document.body.classList.remove("lightbox-open");
     if (canShowDialog && dialog.open) {
       dialog.close();
@@ -100,20 +103,23 @@
   function showPhoto(photo) {
     currentPhoto = photo;
     if (!canShowDialog) return;
-    dialogTitle.textContent = photo.title;
-    dialogCategory.textContent = photo.figure.getAttribute("data-category");
-    // The original link remains the full-size source even when thumbnails use srcset.
-    dialogImage.removeAttribute("srcset");
-    dialogImage.removeAttribute("sizes");
-    dialogImage.src = photo.link.href;
-    dialogImage.alt = photo.image.alt;
+    if (dialogTitle) dialogTitle.textContent = photo.title;
+    if (dialogCategory) dialogCategory.textContent = photo.figure.getAttribute("data-category");
+    if (dialogImage) {
+      // The original link remains the full-size source even when thumbnails use srcset.
+      dialogImage.removeAttribute("srcset");
+      dialogImage.removeAttribute("sizes");
+      if (photo.link) dialogImage.src = photo.link.href;
+      else dialogImage.removeAttribute("src");
+      dialogImage.alt = photo.link && photo.image ? photo.image.alt : "";
+    }
     var shown = visiblePhotos();
     var index = shown.indexOf(photo);
-    previous.disabled = index === 0;
-    next.disabled = index === shown.length - 1;
-    position.textContent = (index + 1) + " of " + shown.length;
+    if (previous) previous.disabled = index === 0;
+    if (next) next.disabled = index === shown.length - 1;
+    if (position) position.textContent = (index + 1) + " of " + shown.length;
     if (!dialog.open) {
-      returnFocus = photo.link;
+      returnFocus = photo.link || null;
       document.body.classList.add("lightbox-open");
       dialog.showModal();
     }
@@ -158,7 +164,7 @@
   });
 
   function closePhoto() {
-    if (!dialog.open || closingWithHistory) return;
+    if (!canShowDialog || !dialog.open || closingWithHistory) return;
     if (window.history.state && window.history.state.galleryModalOwner === historyOwner) {
       closingWithHistory = true;
       window.history.back();
@@ -166,6 +172,12 @@
       writeURL("replaceState", null);
       hideDialog();
     }
+  }
+
+  function isOutsideDialog(event) {
+    if (!dialog) return false;
+    var bounds = dialog.getBoundingClientRect();
+    return event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom;
   }
 
   function movePhoto(direction) {
@@ -179,6 +191,7 @@
 
   if (canShowDialog) {
     photos.forEach(function (photo) {
+      if (!photo.link) return;
       photo.link.setAttribute("role", "button");
       photo.link.setAttribute("aria-haspopup", "dialog");
       photo.link.setAttribute("aria-controls", "lightbox");
@@ -195,9 +208,9 @@
         }
       });
     });
-    close.addEventListener("click", closePhoto);
-    previous.addEventListener("click", function () { movePhoto(-1); });
-    next.addEventListener("click", function () { movePhoto(1); });
+    if (close) close.addEventListener("click", closePhoto);
+    if (previous) previous.addEventListener("click", function () { movePhoto(-1); });
+    if (next) next.addEventListener("click", function () { movePhoto(1); });
     dialog.addEventListener("cancel", function (event) {
       event.preventDefault();
       closePhoto();
@@ -207,10 +220,36 @@
       event.preventDefault();
       movePhoto(event.key === "ArrowLeft" ? -1 : 1);
     });
+    dialog.addEventListener("pointerdown", function (event) {
+      if (!event.isPrimary) return;
+      pointerDownOutside = event.button === 0 && event.target === dialog && isOutsideDialog(event);
+    });
+    dialog.addEventListener("pointercancel", function (event) {
+      if (!event.isPrimary) return;
+      pointerDownOutside = false;
+    });
+    dialog.addEventListener("close", function () {
+      if (dialog.open) return;
+      var wasActive = Boolean(currentPhoto) || document.body.classList.contains("lightbox-open");
+      if (!wasActive) return;
+      pointerDownOutside = false;
+      document.body.classList.remove("lightbox-open");
+      currentPhoto = null;
+      if (!closingWithHistory) {
+        if (window.history.state && window.history.state.galleryModalOwner === historyOwner) {
+          closingWithHistory = true;
+          window.history.back();
+        } else {
+          writeURL("replaceState", null);
+        }
+      }
+      restoreFocus();
+    });
     dialog.addEventListener("click", function (event) {
-      if (event.target !== dialog) return;
-      var bounds = dialog.getBoundingClientRect();
-      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) closePhoto();
+      var startedOutside = pointerDownOutside;
+      pointerDownOutside = false;
+      if (!startedOutside || event.target !== dialog) return;
+      if (isOutsideDialog(event)) closePhoto();
     });
   }
 
