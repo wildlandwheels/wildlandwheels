@@ -7,7 +7,7 @@ dist="$root/dist"
 rm -rf "$dist"
 mkdir -p "$dist"
 
-cp "$root/index.html" "$root/404.html" "$root/favicon.svg" "$dist/"
+cp "$root/index.html" "$root/404.html" "$root/favicon.svg" "$root/_headers" "$root/robots.txt" "$root/sitemap.xml" "$dist/"
 cp -R "$root/about" "$root/photography" "$root/journal" "$root/work" \
   "$root/css" "$root/js" "$root/photos" "$root/fonts" "$dist/"
 
@@ -34,5 +34,8 @@ test -s "$dist/fonts/LICENSE-familjen-grotesk.txt"
 test ! -e "$dist/fonts/ApfelGrotezk-Regular.woff2"
 test ! -e "$dist/fonts/ApfelGrotezk-Fett.woff2"
 test -s "$dist/favicon.svg"
+test -s "$dist/_headers"
+test -s "$dist/robots.txt"
+test -s "$dist/sitemap.xml"
 
 echo "Built static site in dist/"
