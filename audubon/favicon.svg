@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Farm Truck Brewing">
+  <rect width="64" height="64" rx="14" fill="#315D4C"/>
+  <circle cx="32" cy="32" r="22" fill="none" stroke="#FFF2E2" stroke-width="2.5"/>
+  <path fill="#F45D3D" d="M32 16c1.8 4.2 4.6 7.4 8.2 9.2-2.6 1.2-4.8 3.4-6.2 6.2 0-5.4-1.2-10.2-2-15.4zm0 0c-1.8 4.2-4.6 7.4-8.2 9.2 2.6 1.2 4.8 3.4 6.2 6.2 0-5.4 1.2-10.2 2-15.4z"/>
+  <path fill="#FFF2E2" d="M32 28c3.4 2.8 5.4 6.8 5.8 11.2-3.6-1.4-7.8-1.4-11.6 0 .4-4.4 2.4-8.4 5.8-11.2z"/>
+  <path fill="none" stroke="#FFF2E2" stroke-width="1.6" stroke-linecap="round" d="M32 39.5V48"/>
+</svg>
